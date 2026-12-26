@@ -1,0 +1,13 @@
+# Vercel's free plan only runs cron daily, so GitHub drives the poll/reminder job. The endpoint is throttled and idempotent.
+name: tick
+on:
+  schedule: [{ cron: '*/10 * * * *' }]
+  workflow_dispatch:
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - if: vars.APP_URL != ''
+        run: curl -fsS --max-time 290 "$APP_URL/api/cron/tick"
+        env: { APP_URL: "${{ vars.APP_URL }}" }

@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dellivery chat</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2316202e'/%3E%3Cpath d='M3 5h10v7H3z' fill='%23ffc62e'/%3E%3Cpath d='M7 5h2v7H7z' fill='%2316202e'/%3E%3C/svg%3E"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@700;800&family=Red+Hat+Display:wght@500;700;800&family=Mukta:wght@400;500;700&family=Mukta+Malar:wght@400;500;700&display=swap"><link rel="stylesheet" href="/style.css"></head>
+<body class="chatpage"><div class="phone"><header><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M2 7h20v13H2z" fill="#ffc62e"/><path d="M10 7h4v13h-4z" fill="#c98a00"/><path d="M5 7 8 3h8l3 4z" fill="#ffe08a"/></svg><div><h1 id="title">Dellivery</h1><small>Automated delivery assistant</small></div></header><div class="msgs" id="msgs" aria-live="polite"></div>
+<div id="call" class="call" hidden></div><div id="quick" class="quick"></div><form id="form"><input id="text" aria-label="Message" placeholder="Type a message" maxlength="2000" autocomplete="off"><button class="main">Send</button></form></div>
+<script type="module">
+import { $, api, el, time } from '/ui.js';
+import { showCall, speakReplies } from '/call.js';
+const id = new URLSearchParams(location.search).get('id');
+let seen = '';
+async function load() {
+  try {
+    const c = await api(`/api/chat/${encodeURIComponent(id)}`);
+    $('#title').textContent = `Dellivery · ${c.brand}`;
+    showCall(id, c.call, load);
+    const key = c.messages.length + ':' + c.messages.at(-1)?.id;
+    if (key === seen) return;
+    seen = key;
+    $('#msgs').replaceChildren(...c.messages.map((m) => el('div', { class: 'm ' + m.role + (m.role === 'customer' ? ' mine' : '') }, m.text, el('small', {}, (m.role === 'ops' ? 'Support team · ' : '') + time(m.at)))));
+    // "(Yes / No)" in the last question becomes two buttons, in the customer's own language.
+    const last = c.messages.at(-1), yn = last?.role === 'agent' && /\(([^()/]+) \/ ([^()/]+)\)/.exec(last.text);
+    $('#quick').replaceChildren(...(yn ? [yn[1], yn[2]].map((t) => el('button', { type: 'button', onclick: () => { $('#text').value = t; $('#form').requestSubmit(); } }, t)) : []));
+    $('#msgs').scrollTop = 1e9;
+  } catch (e) { if (e.status === 404) $('#msgs').replaceChildren(el('p', { class: 'empty' }, 'This chat link is not valid.')); }
+}
+$('#form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const text = $('#text').value.trim();
+  if (!text) return;
+  $('#text').value = ''; $('#quick').replaceChildren();
+  let replies = [];
+  $('#msgs').append(el('div', { class: 'm customer mine' }, text), el('div', { class: 'm agent' }, '…'));
+  $('#msgs').scrollTop = 1e9;
+  try { replies = (await api(`/api/chat/${encodeURIComponent(id)}`, { method: 'POST', body: { text } })).messages; }
+  catch { $('#text').value = text; $('#msgs').append(el('p', { class: 'bad' }, 'Not sent. Please try again.')); }
+  seen = ''; await load(); $('#text').focus();
+  await speakReplies(replies);
+});
+await load(); setInterval(load, 4000);
+</script></body></html>
