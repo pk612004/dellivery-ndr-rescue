@@ -98,13 +98,9 @@ Cost per rescue is about ₹0.3 with rules only. It assumes ₹0.15 per WhatsApp
 - The eval hooks accept any sandbox key. Keep them off outside the evaluation.
 
 ## AI usage log
-The brief allows any AI tool. This project was built with an **AI coding assistant**.
+Built with an AI coding assistant, which the brief allows.
 
-| Area | What the AI did | What I did |
-|---|---|---|
-| Code, tests and documents | Wrote them, including this file | Set the goal, gave the brief, TMS docs and dataset |
-| Scope | Suggested ideas to stand out | Chose to build "Break the TMS", "Why?" and the voice call |
-| Console design | Built several versions | Tried each one, rejected those that were generic or unclear, chose the 3D hub and its text and shape style |
-| Checking | Ran the tests, the 300-conversation eval and browser checks on the live link | Used the console on localhost |
-
-In the running product, AI is optional: rules decide every action, and the LLM may only classify masked text that the rules did not recognise.
+- **Assistant:** wrote the code, tests and documents, and ran the checks.
+- **Me:** set the direction, chose what to add beyond the brief ("Break the TMS", "Why?", the voice call), and tried and redirected the console through several versions to reach the 3D hub.
+- **How the output was checked:** 111 automated tests, the 300-conversation eval graded against the TMS, and browser runs on the live link.
+- **AI inside the product:** optional. Rules decide every action; the LLM may only classify masked text the rules did not recognise.
